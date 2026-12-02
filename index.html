@@ -2,17 +2,29 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <title>Viral Outlaws CRM</title>
 
 <!-- PWA -->
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#f5c400">
+<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f0f0f">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="VO CRM">
-<link rel="apple-touch-icon" href="/icon-512.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
+<link rel="apple-touch-startup-image" href="/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)">
+<link rel="apple-touch-startup-image" href="/splash-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
+<link rel="apple-touch-startup-image" href="/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
+<script>window.__VO_IOS_DEMO=new URLSearchParams(location.search).get('demo')==='ios';if(window.__VO_IOS_DEMO)document.documentElement.classList.add('ios-demo');</script>
+<link rel="stylesheet" href="/ios-app.css">
 
 <style>
 :root {
@@ -944,11 +956,11 @@ window._loginFallback = function() {
 
 <!-- BOTTOM NAV (mobile) -->
 <div id="bottom-nav">
-  <button class="bottom-nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><span class="bni">📊</span>Dashboard</button>
-  <button class="bottom-nav-item" onclick="showPage('contacts')" data-page="contacts"><span class="bni">👥</span>Kontakte</button>
-  <button class="bottom-nav-item" onclick="showPage('kalender')" data-page="kalender"><span class="bni">📅</span>Kalender</button>
-  <button class="bottom-nav-item" onclick="showPage('rechnungen')" data-page="rechnungen"><span class="bni">🧾</span>Finanzen</button>
-  <button class="bottom-nav-item" onclick="toggleSidebar()"><span class="bni">☰</span>Mehr</button>
+  <button type="button" class="bottom-nav-item active" data-tab="start" data-page="dashboard"><span class="bni">⌂</span>Start</button>
+  <button type="button" class="bottom-nav-item" data-tab="leads" data-page="contacts"><span class="bni">👥</span>Leads</button>
+  <button type="button" class="bottom-nav-item" data-tab="postfach" data-page="outreach"><span class="bni">✉</span>Postfach</button>
+  <button type="button" class="bottom-nav-item" data-tab="aufgaben" data-page="kanban"><span class="bni">🗂</span>Aufgaben</button>
+  <button type="button" class="bottom-nav-item" data-tab="mehr"><span class="bni">☰</span>Mehr</button>
 </div>
 
 <!-- ════════════════════════════════════════
@@ -10777,6 +10789,12 @@ initRechner();
 
 // ── AUTH: Try Supabase first, fall back to legacy ──
 (async () => {
+  if (window.__VO_IOS_DEMO) {
+    const ls = document.getElementById('login-screen');
+    if (ls) { ls.style.display = 'none'; ls.classList.add('hidden'); }
+    if (typeof window.voStartIosDemo === 'function') window.voStartIosDemo();
+    return;
+  }
   // Show Supabase login fields
   showSupabaseLogin();
   // Check for existing Supabase session
@@ -11687,5 +11705,6 @@ tr.dash-mark td{background:rgba(245,196,0,.16)}
 <script src="/anruf-cockpit.js"></script>
 <script src="/crm-reel.js"></script>
 <script src="/outreach.js"></script>
+<script src="/ios-app.js"></script>
 </body>
 </html>

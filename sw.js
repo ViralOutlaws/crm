@@ -1,6 +1,6 @@
 // Viral Outlaws CRM – Service Worker
-const CACHE = 'vo-crm-v23';
-const ASSETS = ['/', '/index.html', '/crm-reel.js', '/outreach.js', '/anruf-rules.js', '/anruf-cockpit.js', '/manifest.json'];
+const CACHE = 'vo-crm-v24';
+const ASSETS = ['/', '/index.html', '/crm-reel.js', '/outreach.js', '/anruf-rules.js', '/anruf-cockpit.js', '/ios-app.js', '/ios-app.css', '/manifest.json', '/icon-180.png', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
