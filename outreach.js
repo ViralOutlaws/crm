@@ -5,7 +5,7 @@
   const STATUS = { entwurf: 'Entwurf', freigegeben: 'Freigegeben', gesendet: 'Gesendet', antwort: 'Antwort', abgemeldet: 'Abgemeldet', abgelehnt: 'Abgelehnt' };
   const ART = { veroeffentlicht: 'Persönlich', generisch: 'Allgemeine Adresse', vermutet: 'Vermutet' };
   const params = new URLSearchParams(location.search);
-  const demo = params.get('demo') === 'outreach';
+  const demo = params.get('demo') === 'outreach' || params.get('demo') === 'ios';
 
   const state = {
     demo,
@@ -147,11 +147,11 @@
       { id: 'p7', target_id: 't7', person: 'Ruth Nord', rolle: 'Inhaberin', email: 'ruth.nord@nordlicht.example.test', email_art: 'veroeffentlicht', hinweis: 'Persönliche Adresse auf der Website' },
     );
     state.messages = [
-      { id: 'm1', draft_id: 'd4', direction: 'out', from_addr: 'kim@viraloutlaws.de', subject: 'Ihre Seite auf dem Handy', body_text: mail1.replace('Frau Muster', 'Frau Seenadel').replaceAll('Musterwerk GmbH', 'Seenadel Studio'), created_at: '2026-11-20T09:00:00.000Z' },
-      { id: 'm2', draft_id: 'd5', direction: 'out', from_addr: 'kim@viraloutlaws.de', subject: 'Anfragen am Abend', body_text: mail2.replace('Herr Beispiel', 'Herr Klar').replaceAll('Beispielhof', 'Klarwerk OHG'), created_at: '2026-11-18T09:00:00.000Z' },
+      { id: 'm1', draft_id: 'd4', direction: 'out', from_addr: 'demo@vo-demo.example.test', subject: 'Ihre Seite auf dem Handy', body_text: mail1.replace('Frau Muster', 'Frau Seenadel').replaceAll('Musterwerk GmbH', 'Seenadel Studio'), created_at: '2026-11-20T09:00:00.000Z' },
+      { id: 'm2', draft_id: 'd5', direction: 'out', from_addr: 'demo@vo-demo.example.test', subject: 'Anfragen am Abend', body_text: mail2.replace('Herr Beispiel', 'Herr Klar').replaceAll('Beispielhof', 'Klarwerk OHG'), created_at: '2026-11-18T09:00:00.000Z' },
       { id: 'm3', draft_id: 'd5', direction: 'in', from_addr: 'noel.klar@klarwerk.example.test', subject: 'AW: Anfragen am Abend', body_text: 'Guten Tag Kim,\n\ndanke für die Zeilen. Die Anfragen landen bei mir im Postfach. Können Sie kurz sagen, wie so ein Ablauf bei einem kleinen Betrieb aussieht?\n\nViele Grüße\nNoel Klar', created_at: '2026-11-19T14:12:00.000Z' },
       { id: 'm6', draft_id: 'd4', direction: 'in', auto: true, from_addr: 'ada.seenadel@seenadel.example.test', subject: 'Automatische Antwort: Ihre Seite auf dem Handy', body_text: 'Vielen Dank für Ihre Nachricht. Ich bin bis 30.11. nicht im Büro und melde mich danach.\n\nAda Seenadel', created_at: '2026-11-20T09:01:00.000Z' },
-      { id: 'm4', draft_id: 'd6', direction: 'out', from_addr: 'kim@viraloutlaws.de', subject: 'Ihre Seite auf dem Handy', body_text: mail1.replace('Frau Muster', 'Frau Nord').replaceAll('Musterwerk GmbH', 'Nordlicht Demo'), created_at: '2026-11-12T09:00:00.000Z' },
+      { id: 'm4', draft_id: 'd6', direction: 'out', from_addr: 'demo@vo-demo.example.test', subject: 'Ihre Seite auf dem Handy', body_text: mail1.replace('Frau Muster', 'Frau Nord').replaceAll('Musterwerk GmbH', 'Nordlicht Demo'), created_at: '2026-11-12T09:00:00.000Z' },
       { id: 'm5', draft_id: 'd6', direction: 'in', from_addr: 'ruth.nord@nordlicht.example.test', subject: 'AW: Nordlicht Demo', body_text: 'Bitte abmelden. Kein Interesse an weiteren Nachrichten.', created_at: '2026-11-12T11:40:00.000Z' },
     ];
     state.note = 'Demo mit erfundenen Firmen. Es wird nichts gelesen und nichts verschickt.';
@@ -394,7 +394,7 @@
     if (demo) seedDemo();
     const shot = params.get('shot');
     const page = params.get('page');
-    if (demo || page === 'outreach') setTimeout(() => window.showPage('outreach'), 40);
+    if ((params.get('demo') === 'outreach') || page === 'outreach') setTimeout(() => window.showPage('outreach'), 40);
     if (demo) {
       const keep = setInterval(unlockDemo, 250);
       setTimeout(() => clearInterval(keep), 15000);
