@@ -95,3 +95,26 @@ export async function loadSignature(sb: Db, workspaceId: string): Promise<string
     web: "www.viraloutlaws.de",
   });
 }
+
+/**
+ * Alle bereits gelesenen Websites (End-Domain nach Weiterleitung UND die ursprünglich gefundene Adresse).
+ * Ohne Seiten wäre nach 1000 Zeilen Schluss (PostgREST-Limit), und Dubletten kämen wieder in den Vorrat.
+ */
+export async function loadSeenDomains(sb: Db, workspaceId: string): Promise<Set<string>> {
+  const seen = new Set<string>();
+  const page = 1000;
+  for (let from = 0; from < 50000; from += page) {
+    const res = await sb.from("outreach_targets").select("domain, input_url, web").eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true }).range(from, from + page - 1);
+    if (res.error) throw new Error(res.error.message || "Ziele nicht lesbar");
+    const rows = (res.data || []) as { domain?: string; input_url?: string; web?: string }[];
+    for (const row of rows) {
+      for (const raw of [row.domain, row.input_url, row.web]) {
+        const d = websiteDomain(String(raw || ""));
+        if (d) seen.add(d);
+      }
+    }
+    if (rows.length < page) break;
+  }
+  return seen;
+}
