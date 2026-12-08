@@ -261,6 +261,11 @@ export function htmlToText(html: string): string {
   s = s.replace(/<[^>]+>/g, " ");
   s = s.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">");
   s = s.replace(/&quot;/gi, '"').replace(/&#(\d+);/g, (_a, n) => String.fromCharCode(Number(n)));
+  // Hex-Entities (info&#x40;firma.de) kommen in Impressen oft als Schutz gegen Spam-Sammler vor.
+  s = s.replace(/&#x([0-9a-f]+);/gi, (_a, n) => {
+    const code = parseInt(n, 16);
+    return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
+  });
   s = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").replace(/[ \t]{2,}/g, " ");
   return s.trim();
 }
@@ -287,8 +292,18 @@ export function findImpressumUrl(html: string, base: string): string | null {
   return null;
 }
 
+/** Verschleierte Adressen lesbar machen: "info (at) firma.de", "info@ remove-this. firma.de". */
+export function normalizeObfuscatedEmails(text: string): string {
+  let s = String(text || "");
+  s = s.replace(/\s*[\(\[]\s*(at|ät)\s*[\)\]]\s*/gi, "@");
+  s = s.replace(/\s*[\(\[]\s*dot\s*[\)\]]\s*/gi, ".");
+  s = s.replace(/@\s*(remove[\-_ ]?this|entfernen|delete[\-_ ]?me)\.?\s*/gi, "@");
+  s = s.replace(/([a-z0-9._%+\-])\s+@\s+([a-z0-9])/gi, "$1@$2");
+  return s;
+}
+
 export function extractEmails(text: string): string[] {
-  const found = String(text || "").toLowerCase().match(/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/g) || [];
+  const found = normalizeObfuscatedEmails(text).toLowerCase().match(/[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/g) || [];
   const out: string[] = [];
   for (const raw of found) {
     const clean = raw.replace(/\.+$/, "");

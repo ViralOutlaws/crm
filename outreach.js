@@ -495,7 +495,7 @@
     return String(area.name || '').toLowerCase().includes(raw) || String(area.id || '').includes(raw.replace(/\s+/g, '-'));
   }
 
-  const REGION_LABEL = { allgaeu: 'Allgäu' };
+  const REGION_LABEL = { allgaeu: 'Allgäu', umland: 'Ulm, Neu-Ulm und Biberach' };
   function activeRegions() {
     const list = Array.isArray(state.settings.active_regions) ? state.settings.active_regions : ['allgaeu'];
     return list.map((r) => String(r || '').toLowerCase()).filter(Boolean);

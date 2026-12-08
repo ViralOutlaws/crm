@@ -3,7 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { anthropicText, cors, json, userClient } from "../_shared/edge_auth.ts";
 import { researchPage } from "../_shared/outreach_fetch.ts";
-import { loadGuard } from "../_shared/outreach_db.ts";
+import { loadGuard, loadSeenDomains } from "../_shared/outreach_db.ts";
 import {
   htmlToText,
   MIN_OBSERVATIONS,
@@ -408,11 +408,12 @@ async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
       }, { onConflict: "workspace_id,profile_id,area_id" });
       if (marked.error) throw new Error(marked.error.message);
       const known = await loadGuard(sb, workspaceId);
-      const existing = await sb.from("outreach_targets").select("domain").eq("workspace_id", workspaceId).limit(1000);
+      // Alle schon gelesenen Ziele, auch die Eingangs-Adresse: viele OSM-Adressen leiten auf eine andere Domain weiter.
+      const seenDomains = await loadSeenDomains(sb, workspaceId);
       const taken = new Set<string>([
         ...known.priorDomains.map((d) => websiteDomain(d)),
         ...known.crm.map((c) => c.domain),
-        ...(existing.data || []).map((t: { domain?: string }) => websiteDomain(String(t.domain || ""))),
+        ...seenDomains,
       ].filter(Boolean));
       const fresh = found.urls.filter((u) => {
         const domain = websiteDomain(u.url);

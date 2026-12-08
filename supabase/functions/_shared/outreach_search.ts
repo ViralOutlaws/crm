@@ -266,7 +266,6 @@ const PLACES: [string, string, string, number, number, number, string?][] = [
   ["mannheim", "Mannheim", "BW", 49.4875, 8.466, 5],
   ["freiburg", "Freiburg", "BW", 47.999, 7.8421, 5],
   ["heidelberg", "Heidelberg", "BW", 49.3988, 8.6724, 4.5],
-  ["ulm", "Ulm", "BW", 48.4011, 9.9876, 5],
   ["heilbronn", "Heilbronn", "BW", 49.1427, 9.2109, 5],
   ["pforzheim", "Pforzheim", "BW", 48.8922, 8.6946, 5],
   ["reutlingen", "Reutlingen", "BW", 48.4914, 9.2043, 5],
@@ -368,6 +367,14 @@ const PLACES: [string, string, string, number, number, number, string?][] = [
   ["wangen-allgaeu", "Wangen im Allgäu", "BW", 47.6858, 9.8336, 5, "allgaeu"],
   ["isny", "Isny im Allgäu", "BW", 47.693, 10.04, 4, "allgaeu"],
   ["leutkirch", "Leutkirch im Allgäu", "BW", 47.826, 10.022, 4, "allgaeu"],
+  // Umland: Ulm, Neu-Ulm, Biberach und die Strecke dazwischen. Kim, 08.12.: Suchradius um den Standort erweitern.
+  ["ulm", "Ulm", "BW", 48.4011, 9.9876, 6, "umland"],
+  ["neu-ulm", "Neu-Ulm", "BY", 48.3928, 10.0111, 5, "umland"],
+  ["senden-iller", "Senden und Vöhringen", "BY", 48.315, 10.06, 6, "umland"],
+  ["illertissen", "Illertissen", "BY", 48.2233, 10.103, 6, "umland"],
+  ["weissenhorn", "Weißenhorn", "BY", 48.305, 10.16, 5, "umland"],
+  ["laupheim", "Laupheim", "BW", 48.228, 9.879, 6, "umland"],
+  ["biberach", "Biberach an der Riß", "BW", 48.098, 9.788, 6, "umland"],
 ];
 
 export const SEARCH_AREAS: SearchArea[] = PLACES.map((p, sort) => box(p[0], p[1], p[2], p[3], p[4], p[5], sort, p[6]));
@@ -382,9 +389,11 @@ export function activeAreas<T extends { region?: string | null; state?: string }
 /** PLZ-Bereiche je Region. Eine Firma, deren Impressum woanders liegt, wird nicht angeschrieben. */
 export const REGION_PLZ: Record<string, RegExp> = {
   allgaeu: /^(87\d{3}|881[3-9]\d|882(3\d|[6-9]\d)|883[01]\d|8680\d|8682\d|86833|8684\d)$/,
+  // Umland: Ulm 89073–89081, Neu-Ulm/Senden/Illertissen/Weißenhorn 892xx, Biberach/Laupheim 884xx.
+  umland: /^(890\d{2}|892\d{2}|884\d{2})$/,
 };
 
-export const REGION_LABEL: Record<string, string> = { allgaeu: "Allgäu" };
+export const REGION_LABEL: Record<string, string> = { allgaeu: "Allgäu", umland: "Ulm, Neu-Ulm und Biberach" };
 
 /** true, wenn die PLZ in einer der aktiven Regionen liegt. Ohne bekannte PLZ-Regel: true. */
 export function plzInRegions(plz: string | null | undefined, regions?: string[] | null): boolean {
