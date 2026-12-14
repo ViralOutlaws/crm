@@ -1,30 +1,23 @@
-// Nachtlauf: ein kleines Gebiet, eine Branche, dann Entwürfe. Verschickt nichts.
+// Nachtlauf: ein kleines Gebiet, eine Branche, recherchieren. Verschickt nichts.
+// Keine externe KI: die Erstmails schreibt der Grok-Bot über bot-api (outreach_queue / outreach_submit).
 // Cron: Header x-outreach-cron == OUTREACH_CRON_SECRET. Der Wert steht nicht im Repo.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { anthropicText, cors, json, userClient } from "../_shared/edge_auth.ts";
+import { cors, json, userClient } from "../_shared/edge_auth.ts";
+import { countCandidates } from "../_shared/outreach_queue.ts";
 import { researchPage } from "../_shared/outreach_fetch.ts";
 import { loadGuard, loadSeenDomains } from "../_shared/outreach_db.ts";
 import {
   htmlToText,
   MIN_OBSERVATIONS,
   assertPublicHttpUrl,
-  draftUserPrompt,
-  finalizeMail,
   observeSite,
   outreachSkip,
-  parseMailJson,
   preferredPerson,
   readCompany,
   SUBSTANCE_LABEL,
   websiteDomain,
-  type EmailArt,
-  type Observation,
-  type PortfolioRef,
-  anlassSatz,
   brancheFromKind,
   contactedHit,
-  emailFitsSite,
-  reviewMail,
   verifyBranche,
 } from "../_shared/outreach.ts";
 import {
@@ -222,107 +215,6 @@ async function ingestOne(sb: Sb, workspaceId: string, raw: string, meta: { branc
   return { ok: true as const, targetId: String(inserted.data.id), status };
 }
 
-async function draftTargets(sb: Sb, workspaceId: string, targetIds: string[], places: string[] = []) {
-  if (!targetIds.length) return [];
-  const people = await sb.from("outreach_people").select("id, target_id, person, rolle, email, email_art").eq("workspace_id", workspaceId).in("target_id", targetIds).limit(20);
-  if (people.error) throw new Error(people.error.message || "Personen nicht lesbar");
-  const known = await loadGuard(sb, workspaceId);
-  const [wissen, refs] = await Promise.all([
-    sb.from("wissensbasis").select("section, content").eq("workspace_id", workspaceId),
-    sb.from("contacts").select("firma, branche, ort, web, notes, status, archiviert").eq("workspace_id", workspaceId).eq("status", "gewonnen").limit(8),
-  ]);
-  const references: PortfolioRef[] = (refs.data || []).filter((c: { archiviert?: boolean }) => !c.archiviert).map((c: { firma?: string; branche?: string; ort?: string; web?: string; notes?: string }) => ({
-    firma: String(c.firma || ""),
-    branche: c.branche || "",
-    ort: c.ort || "",
-    web: c.web || "",
-    note: /@|\d{5,}|iban|€/i.test(String(c.notes || "")) ? "" : String(c.notes || "").replace(/\s+/g, " ").trim().slice(0, 160),
-  }));
-  const rank: Record<string, number> = { veroeffentlicht: 0, generisch: 1, vermutet: 2 };
-  const list = [...(people.data || [])].sort((a: { email_art?: string }, b: { email_art?: string }) => (rank[String(a.email_art)] ?? 9) - (rank[String(b.email_art)] ?? 9));
-  const drafted = new Set<string>();
-  const created = [];
-  for (const person of list) {
-    const art = String(person.email_art || "generisch") as EmailArt;
-    if (art === "vermutet" || drafted.has(String(person.target_id))) continue;
-    const target = await sb.from("outreach_targets").select("id, firma, web, domain, status, skip_reason, observations, branche, query, ort, plz, osm_id, page_excerpt").eq("id", person.target_id).maybeSingle();
-    const row = target.data;
-    if (!row || row.status !== "recherchiert" || row.skip_reason) continue;
-    const existing = await sb.from("outreach_drafts").select("id").eq("workspace_id", workspaceId).eq("target_id", row.id).limit(1);
-    if (existing.data?.[0]) continue;
-    const skip = outreachSkip({
-      email: String(person.email || ""),
-      domain: String(row.domain || ""),
-      blocklist: known.blocklist,
-      crm: known.crm,
-      priorEmails: known.priorEmails,
-      priorDomains: known.priorDomains.filter((d) => websiteDomain(d) !== websiteDomain(String(row.domain || ""))),
-      rejectedEmails: known.rejectedEmails,
-      blockedDomains: known.blockedDomains,
-      contacted: known.contacted,
-      firma: row.firma,
-      osm: row.osm_id,
-    });
-    if (skip) continue;
-    if (!emailFitsSite(String(person.email || ""), String(row.domain || row.web || ""))) continue;
-    const observations = (Array.isArray(row.observations) ? row.observations : []) as Observation[];
-    if (observations.length < MIN_OBSERVATIONS) continue;
-    const ctx = {
-      person: String(person.person || ""),
-      rolle: String(person.rolle || ""),
-      firma: String(row.firma || ""),
-      web: String(row.web || ""),
-      domain: row.domain,
-      branche: row.branche,
-      query: row.query,
-      ort: row.ort,
-      plz: row.plz,
-      places,
-      pageText: row.page_excerpt,
-      observations,
-      references,
-    };
-    const prompt = draftUserPrompt({ ...ctx, wissen: wissen.data || [] });
-    const first = parseMailJson(await anthropicText("Du schreibst nur den JSON-Entwurf. Du versendest nichts.", prompt, 1000));
-    let mail = finalizeMail({ ...ctx, attempts: first ? [first] : [] });
-    if (mail.ok && mail.source !== "ki" && first) {
-      const issues = reviewMail(first.body, { observations, references, anlass: anlassSatz(ctx), beleg: first.beleg, pageText: ctx.pageText, ort: ctx.ort, plz: ctx.plz, places });
-      const second = parseMailJson(await anthropicText(
-        "Du korrigierst nur den JSON-Entwurf. Du versendest nichts.",
-        `${prompt}\n\nDer Entwurf ist durchgefallen: ${issues.join(", ")}. Schreibe ihn neu und halte den Aufbau genau ein.`,
-        1000,
-      ));
-      if (second) {
-        const again = finalizeMail({ ...ctx, attempts: [second] });
-        if (again.ok && again.source === "ki") mail = again;
-      }
-    }
-    if (!mail.ok) {
-      await sb.from("outreach_targets").update({ status: "duenn", skip_reason: SUBSTANCE_LABEL, updated_at: new Date().toISOString() }).eq("id", row.id);
-      continue;
-    }
-    const inserted = await sb.from("outreach_drafts").insert({
-      workspace_id: workspaceId,
-      target_id: row.id,
-      person_id: person.id,
-      subject: mail.subject,
-      body: mail.body,
-      observations: mail.observations,
-      status: "entwurf",
-      email: String(person.email || "").toLowerCase(),
-      email_art: art,
-      guess_ok: false,
-      unread: false,
-      updated_at: new Date().toISOString(),
-    }).select("id").single();
-    if (inserted.error || !inserted.data) continue;
-    drafted.add(String(row.id));
-    known.priorEmails.push(String(person.email || "").toLowerCase());
-    created.push(inserted.data.id);
-  }
-  return created;
-}
-
 async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
   await sb.from("outreach_settings").upsert({
     workspace_id: workspaceId,
@@ -340,8 +232,10 @@ async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
     if (!open.ok) return { ok: true, skipped: open.reason, queue: null, target: prep.prep_target };
   }
   const waiting = await sb.from("outreach_drafts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("status", "entwurf");
-  const queue = waiting.count || 0;
-  if (queue >= prep.prep_target) return { ok: true, skipped: `Ziel erreicht: ${queue} offene Entwürfe warten schon auf Freigabe.`, queue, target: prep.prep_target };
+  // Zum Ziel zählen offene Entwürfe und recherchierte Kandidaten, die noch auf den Bot-Entwurf warten.
+  const pending = await countCandidates(sb, workspaceId);
+  const queue = (waiting.count || 0) + pending;
+  if (queue >= prep.prep_target) return { ok: true, skipped: `Ziel erreicht: ${waiting.count || 0} offene Entwürfe und ${pending} Kandidaten für den Bot.`, queue, target: prep.prep_target };
 
   const cutoff = new Date(Date.now() - 3 * 60 * 1000).toISOString();
   const locked = await sb.from("outreach_settings").update({ prep_running_at: new Date().toISOString() })
@@ -366,7 +260,6 @@ async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
     // Nur aktive Regionen (Standard: Allgäu). Die anderen Gebiete bleiben gespeichert, für später.
     const areas = activeAreas(allAreas, regions);
     const activeIds = new Set(areas.map((a) => a.id));
-    const places = allAreas.map((a) => a.name);
     // Alte Vorräte aus abgeschalteten Gebieten (z. B. Berlin-Mitte) nicht mehr abarbeiten.
     const stale = allAreas.filter((a) => !activeIds.has(a.id)).map((a) => a.id);
     if (stale.length) await sb.from("outreach_pool").delete().eq("workspace_id", workspaceId).in("area_id", stale);
@@ -468,8 +361,8 @@ async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
       }
       await sb.from("outreach_pool").delete().eq("id", item.id);
     }
-    const created = await draftTargets(sb, workspaceId, researched, places);
     const after = await sb.from("outreach_drafts").select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("status", "entwurf");
+    const forBot = await countCandidates(sb, workspaceId);
     return {
       ok: true,
       profile: profileName,
@@ -479,9 +372,10 @@ async function runPrep(sb: Sb, workspaceId: string, manual: boolean) {
       fresh: freshCount,
       researched: researched.length,
       read: batch.length,
-      drafted: created.length,
+      drafted: 0,
+      for_bot: forBot,
       errors: errors.slice(0, 3),
-      queue: after.count || queue,
+      queue: (after.count || 0) + forBot,
       target: prep.prep_target,
     };
   } finally {
@@ -499,7 +393,7 @@ Deno.serve(async (req) => {
       if (!key || !url) return json({ error: "Nachtlauf ist serverseitig nicht eingerichtet" }, 500);
       const sb = createClient(url, key, { auth: { persistSession: false } });
       const cronBody = await req.json().catch(() => ({}));
-      // manual: true wie der Knopf "Einen Suchlauf jetzt": ignoriert das Nachtfenster, legt nur Entwürfe an.
+      // manual: true wie der Knopf "Einen Suchlauf jetzt": ignoriert das Nachtfenster, recherchiert nur.
       const result = await runPrep(sb, WORKSPACE_ID, cronBody?.manual === true);
       return json(result, result.error ? 400 : 200);
     }

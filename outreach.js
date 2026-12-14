@@ -792,7 +792,7 @@
       ${locked ? '<p class="outreach-help">Abgemeldet. Diese Adresse bleibt auf der Sperrliste und wird nicht mehr angeschrieben.</p>' : `
       <div class="outreach-field"><label>Antwort, geht erst mit Senden raus</label><textarea id="outreach-reply" oninput="outreachReplyInput(this.value)">${esc(state.replyText)}</textarea></div>
       <div class="outreach-row">
-        <button type="button" class="btn-ghost" onclick="outreachAiReply('${esc(d.id)}')">${ico('light', 14)} KI-Entwurf</button>
+        <button type="button" class="btn-ghost" onclick="outreachAiReply('${esc(d.id)}')">${ico('light', 14)} Antwortvorschlag</button>
         <button type="button" class="btn-yellow" onclick="outreachSendReply('${esc(d.id)}')">${ico('mail', 14)} Senden</button>
       </div>`}`;
   }
@@ -888,13 +888,15 @@
   function runSummary(data) {
     if (data && data.skipped) return String(data.skipped);
     const found = Number(data && (data.queried ? data.fresh : data.read)) || 0;
-    const drafted = Number(data && data.drafted) || 0;
+    const researched = Number(data && data.researched) || 0;
+    const forBot = Number(data && data.for_bot) || 0;
     const where = data && data.profile ? ` (${data.profile}${data.area ? ' · ' + data.area : ''})` : '';
-    let text = `${found} ${found === 1 ? 'Betrieb' : 'Betriebe'} gefunden, ${drafted} ${drafted === 1 ? 'Entwurf' : 'Entwürfe'} angelegt${where}.`;
+    let text = `${found} ${found === 1 ? 'Betrieb' : 'Betriebe'} gefunden, ${researched} recherchiert${where}.`;
     if (data && data.queried && Number(data.found) > found) text += ` ${Number(data.found) - found} waren schon bekannt.`;
     if (data && data.read && Number(data.read) < found) text += ` ${data.read} davon gerade gelesen, der Rest wartet auf den nächsten Lauf.`;
-    if (!drafted && data && Array.isArray(data.errors) && data.errors.length) text += ' Hinweis: ' + data.errors[0];
-    else if (!drafted && data && data.read) text += ' Bei den gelesenen Seiten war nicht genug Konkretes für eine gute Mail.';
+    if (!researched && data && Array.isArray(data.errors) && data.errors.length) text += ' Hinweis: ' + data.errors[0];
+    else if (!researched && data && data.read) text += ' Bei den gelesenen Seiten war nicht genug Konkretes für eine gute Mail.';
+    if (forBot) text += ` ${forBot} ${forBot === 1 ? 'Kandidat wartet' : 'Kandidaten warten'} auf den Entwurf vom Bot (morgens).`;
     return text + ' Nichts wurde verschickt.';
   }
   window.outreachNightRun = async function () {

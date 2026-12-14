@@ -36,4 +36,4 @@ Modul in der Oberfläche, Beschreibung in `docs/outreach.md`. Der alte Posteinga
 
 Migrationen `20261125160000_outreach.sql` bis `20261125200000_outreach_morning_speed.sql` nicht selbst auf die Live-Datenbank anwenden. Funktionen `outreach-research`, `outreach-draft`, `outreach-send`, `outreach-reply`, `outreach-night` und `mail-sync` nicht ausrollen, bevor Kim die Screenshots gesehen hat. `OUTREACH_CRON_SECRET` nur als Function-Secret und im Vault, nie im Repo. Nichts geht ohne Freigabe der einzelnen Mail raus.
 
-Funktionen neu ausrollen: `mail-sync`, `mail-send`, `inbox-draft`, `deal-estimate`, `website-lead`, `jarvis-chat`. `ANTHROPIC_API_KEY` liegt bereits bei den Supabase-Secrets.
+Funktionen neu ausrollen: `mail-sync`, `mail-send`, `inbox-draft`, `deal-estimate`, `website-lead`. Im CRM läuft keine externe KI mehr (kein Anthropic, kein ElevenLabs, Jarvis ist entfernt). Die Outreach-Erstmails schreibt der Grok-Bot über `bot-api`, siehe `docs/outreach-bot.md`.

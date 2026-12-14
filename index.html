@@ -1909,50 +1909,8 @@ window._loginFallback = function() {
 
     <!-- LEFT: Generator -->
     <div style="background:var(--paper);border:1px solid var(--border);border-radius:8px;padding:20px;box-shadow:var(--shadow);position:sticky;top:80px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--ink);margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px">✦ WOCHENPLAN GENERIEREN</div>
-
-      <div style="margin-bottom:12px">
-        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:7px">Themen-Schwerpunkt</label>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="content-focus-btn active" data-focus="webdesign" onclick="toggleContentFocus(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Webdesign</button>
-          <button class="content-focus-btn active" data-focus="performance" onclick="toggleContentFocus(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Performance</button>
-          <button class="content-focus-btn active" data-focus="ki" onclick="toggleContentFocus(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">KI & Automatisierung</button>
-          <button class="content-focus-btn active" data-focus="local" onclick="toggleContentFocus(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Lokal / Allgäu</button>
-          <button class="content-focus-btn active" data-focus="bts" onclick="toggleContentFocus(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Behind the Scenes</button>
-        </div>
-      </div>
-
-      <div class="field" style="margin-bottom:12px">
-        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px">Anzahl Posts</label>
-        <select id="content-count" style="width:100%;font-size:12px;padding:7px 10px;border:1.5px solid var(--border);border-radius:4px;background:var(--paper);color:var(--ink);font-family:'Sora',sans-serif;outline:none">
-          <option value="1">1 Post</option>
-          <option value="2">2 Posts</option>
-          <option value="3">3 Posts</option>
-          <option value="4">4 Posts</option>
-          <option value="5" selected>5 Posts</option>
-          <option value="6">6 Posts</option>
-          <option value="7">7 Posts</option>
-        </select>
-      </div>
-
-      <div style="margin-bottom:12px">
-        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:7px">Formate</label>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="content-fmt-btn active" data-fmt="Reel" onclick="toggleContentFmt(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Reel</button>
-          <button class="content-fmt-btn active" data-fmt="Carousel" onclick="toggleContentFmt(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Carousel</button>
-          <button class="content-fmt-btn active" data-fmt="Story" onclick="toggleContentFmt(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Story</button>
-          <button class="content-fmt-btn active" data-fmt="Post" onclick="toggleContentFmt(this)" style="padding:4px 12px;font-size:11px;border:1.5px solid var(--ink);border-radius:16px;background:var(--ink);color:#fff;cursor:pointer;font-family:'Sora',sans-serif;transition:all .15s">Single Post</button>
-        </div>
-      </div>
-
-      <div class="field" style="margin-bottom:16px">
-        <label style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px">Notiz (optional)</label>
-        <input type="text" id="content-note" placeholder="z.B. Neues Projekt erwähnen..." style="width:100%;font-size:12px;padding:7px 10px;border:1.5px solid var(--border);border-radius:4px;background:var(--paper);color:var(--ink);font-family:'Sora',sans-serif;outline:none">
-      </div>
-
-      <button id="content-gen-btn" onclick="generateContentPlan()" style="width:100%;padding:11px;background:var(--ink);color:#fff;border:none;border-radius:6px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:1.5px;cursor:pointer;transition:background .15s">✦ WOCHENPLAN GENERIEREN</button>
-
-      <div id="content-gen-result" style="margin-top:12px"></div>
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--ink);margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:10px">✦ CONTENT-IDEEN</div>
+      <div style="font-size:12px;color:var(--ink2);line-height:1.5">Wochenpläne und Post-Ideen schreibt Marky (Grok Bot). Im CRM läuft dafür keine externe KI mehr.</div>
 
       <!-- Memory reset -->
       <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
@@ -10427,7 +10385,7 @@ function renderContentPage() {
   if(!filtered.length) {
     listEl.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted)">
       <div style="font-size:32px;margin-bottom:12px">📱</div>
-      <div style="font-size:14px">${posts.length ? 'Keine Posts mit diesem Status.' : 'Noch keine Posts. Generiere deinen ersten Wochenplan!'}</div>
+      <div style="font-size:14px">${posts.length ? 'Keine Posts mit diesem Status.' : 'Noch keine Posts.'}</div>
     </div>`;
     return;
   }
@@ -10552,118 +10510,6 @@ function deleteContentPost(id) {
   DB.socialPosts = DB.socialPosts.filter(x=>x.id!==id);
   sbDeleteContentPost(id);
   save(); renderContentPage(); renderMiniCal();
-}
-
-async function generateContentPlan() {
-  const btn = document.getElementById('content-gen-btn');
-  const resultEl = document.getElementById('content-gen-result');
-  const focusList = Array.from(document.querySelectorAll('.content-focus-btn.active')).map(b=>b.dataset.focus);
-  const count = document.getElementById('content-count').value;
-  const note = document.getElementById('content-note').value.trim();
-  const formats = Array.from(document.querySelectorAll('.content-fmt-btn.active')).map(b=>b.dataset.fmt);
-
-  if(!formats.length) { alert('Bitte mindestens ein Format auswählen.'); return; }
-  if(!focusList.length) { alert('Bitte mindestens einen Themen-Schwerpunkt auswählen.'); return; }
-
-  btn.disabled = true;
-  btn.textContent = '⏳ Generiere...';
-  resultEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)"><div style="font-size:24px;margin-bottom:10px">⏳</div><div>KI erstellt deinen Wochenplan...</div></div>`;
-
-  const focusMap = {
-    webdesign:'Webdesign, moderne Websites, UX/UI, Conversion-Optimierung, Next.js',
-    performance:'Performance Marketing, Meta Ads, Google Ads, ROAS, Lead-Generierung für lokale Unternehmen',
-    ki:'KI-Lösungen, Automatisierung, AI-Tools für kleine Unternehmen, Zeitersparnis',
-    local:'Lokale Präsenz im Allgäu, Nähe zu Memmingen und Unterallgäu, regionaler Vorteil gegenüber Großagenturen',
-    bts:'Behind the Scenes der Agenturarbeit, Einblicke in Projekte, persönliche Stories von Viral Outlaws'
-  };
-
-  const focusText = focusList.length === Object.keys(focusMap).length
-    ? 'eine ausgewogene Mischung aus allen Themen: ' + Object.values(focusMap).join('; ')
-    : focusList.map(f=>focusMap[f]).join('; ');
-
-  const memory = getContentMemorySummary();
-  const noteText = note ? `\nZusätzliche Notiz: ${note}` : '';
-
-  const prompt = `Du bist Content-Stratege für "Viral Outlaws", Webdesign- und Performance Marketing Agentur aus Woringen bei Memmingen im Allgäu. Brand Voice: edgy, modern, persönlich, Wir-Perspektive (Agentur). Zielgruppe: KMUs, Handwerker, Gastronomen im Allgäu.
-
-Erstelle ${count} Instagram Posts. Schwerpunkt-Themen: ${focusText}.${noteText}
-Formate: ${formats.join(', ')}. Verteile sie abwechslungsreich.
-
-${memory}
-
-Jeder Post als JSON mit: format, day (Mo-So, optimal verteilt), pillar (Bildung/Beweis/Persönlich/Angebot/Unterhaltung), hook (max 8 Wörter, knallt), caption (komplett mit Emojis, Hashtags, CTA, Wir-Perspektive), script (Reel/Story: vollständige Szenen; Carousel: alle Slides; Post: leer string).
-
-WICHTIG: Antworte AUSSCHLIESSLICH mit dem rohen JSON-Array. Starte direkt mit [ und ende mit ]. Kein Text davor, kein Text danach, keine Backticks, kein Markdown.`;
-
-  try {
-    const res = await fetch('https://vo-claude-proxy.schmidt-kim-lukas.workers.dev', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json' },
-      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:16000, messages:[{role:'user',content:prompt}] })
-    });
-    if(!res.ok) { const e=await res.json().catch(()=>{}); throw new Error(`API ${res.status}: ${e?.error?.message||res.statusText}`); }
-    const data = await res.json();
-    const raw = (data.content||[]).map(b=>b.text||'').join('').trim();
-
-    // Robuster Parser: entferne alles vor [ und nach ]
-    let posts;
-    try {
-      const cleaned = raw.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'').trim();
-      const start = cleaned.indexOf('[');
-      const end = cleaned.lastIndexOf(']');
-      if(start === -1 || end === -1) throw new Error('Kein JSON-Array gefunden');
-      const jsonStr = cleaned.slice(start, end + 1);
-      posts = JSON.parse(jsonStr);
-    } catch(parseErr) {
-      // Letzter Versuch: einzelne Objekte extrahieren
-      const matches = raw.match(/\{[^{}]*"hook"[^{}]*\}/g);
-      if(matches && matches.length) {
-        posts = matches.map(m => { try { return JSON.parse(m); } catch { return null; } }).filter(Boolean);
-      } else {
-        throw new Error('JSON Parse fehlgeschlagen: ' + parseErr.message);
-      }
-    }
-
-    // Validierung: leeres Array = Fehler
-    if(!Array.isArray(posts) || posts.length === 0) {
-      throw new Error('Keine Posts erhalten. KI-Antwort: ' + raw.slice(0, 200));
-    }
-
-    // Save posts
-    const newPosts = posts.map(p => ({
-      id: uid(),
-      format: p.format || 'Post',
-      day: p.day || 'Montag',
-      pillar: p.pillar || 'Bildung',
-      hook: p.hook || '',
-      caption: p.caption || '',
-      script: p.script || '',
-      status: 'idee',
-      publishDate: '',
-      createdAt: new Date().toISOString()
-    }));
-    if(!DB.socialPosts) DB.socialPosts = [];
-    DB.socialPosts.unshift(...newPosts);
-    saveToContentMemory(newPosts);
-    // Supabase
-    newPosts.forEach(p => sbSaveContentPost(p));
-    save(); renderContentPage();
-
-    resultEl.innerHTML = `<div style="background:var(--green-bg);border:1px solid var(--green);border-radius:6px;padding:12px 16px;font-size:12px;color:var(--green);font-weight:600">
-      ✅ ${newPosts.length} Posts generiert und gespeichert! Status ist "Idee" — setze Datum + Status um sie einzuplanen.
-    </div>`;
-    addActivity(`${newPosts.length} Content-Posts generiert`, 'yellow');
-
-  } catch(err) {
-    console.error('CONTENT GEN ERROR:', err, err.stack);
-    resultEl.innerHTML = `<div style="background:var(--red-bg);border:1px solid var(--red);border-radius:6px;padding:12px 16px;font-size:11px;color:var(--red)">
-      Fehler: ${esc(err.message)}<br>
-      <span style="font-size:9px;opacity:.7;font-family:monospace;white-space:pre-wrap">${(err.stack||'').split('\n').slice(0,3).join('\n')}</span>
-    </div>`;
-  }
-
-  btn.disabled = false;
-  btn.textContent = '✦ Wochenplan generieren';
 }
 
 function toggleContentFocus(btn) {

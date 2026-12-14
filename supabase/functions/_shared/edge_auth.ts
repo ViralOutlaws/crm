@@ -28,27 +28,3 @@ export async function userClient(req: Request): Promise<{ sb: SupabaseClient; us
   if (!workspaceId) throw new Error("Kein Workspace");
   return { sb, userId: data.user.id, workspaceId };
 }
-
-export async function anthropicText(system: string, user: string, maxTokens = 700): Promise<string | null> {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return null;
-  const model = Deno.env.get("JARVIS_MODEL") || "claude-sonnet-5-5";
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content: user.slice(0, 24000) }],
-    }),
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const block = Array.isArray(data.content) ? data.content.find((b: { type?: string }) => b.type === "text") : null;
-  return typeof block?.text === "string" ? block.text : null;
-}
