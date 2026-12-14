@@ -26,7 +26,7 @@ type Db = { from: (table: string) => any };
 /** Kandidaten älter als das bleiben liegen (Website kann sich geändert haben). */
 export const QUEUE_MAX_AGE_DAYS = 30;
 export const QUEUE_LIMIT_MAX = 25;
-export const QUEUE_SCAN = 300;
+export const QUEUE_SCAN = 100;
 
 export type QueuePerson = { id: string; target_id: string; person?: string | null; rolle?: string | null; email?: string | null; email_art?: string | null };
 export type QueueTarget = {
@@ -233,25 +233,38 @@ export async function loadDraftEnv(sb: Db, workspaceId: string): Promise<DraftEn
 
 const TARGET_COLS = "id, firma, web, domain, status, skip_reason, observations, branche, query, str, ort, plz, osm_id, impressum_url, page_excerpt, created_at";
 
+async function pagedIds(query: () => any, col: string): Promise<string[]> {
+  const out: string[] = [];
+  const page = 1000;
+  for (let from = 0; from < 20000; from += page) {
+    const { data, error } = await query().range(from, from + page - 1);
+    if (error) throw new Error("Warteschlange nicht lesbar");
+    for (const row of data || []) if (row?.[col]) out.push(String(row[col]));
+    if (!data || data.length < page) break;
+  }
+  return out;
+}
+
 /** Recherchierte Ziele ohne Entwurf, älteste zuerst, mit der besten erlaubten Adresse. */
 export async function listCandidates(sb: Db, workspaceId: string, env: DraftEnv, limit: number, now = Date.now()): Promise<Candidate[]> {
   const since = new Date(now - QUEUE_MAX_AGE_DAYS * 86400000).toISOString();
-  const targets = await sb.from("outreach_targets").select(TARGET_COLS)
-    .eq("workspace_id", workspaceId).eq("status", "recherchiert").is("skip_reason", null)
-    .gte("created_at", since).order("created_at", { ascending: true }).limit(QUEUE_SCAN);
-  if (targets.error) throw new Error("Ziele nicht lesbar");
-  const rows = (targets.data || []) as QueueTarget[];
-  if (!rows.length) return [];
-  const ids = rows.map((t) => t.id);
-  const [drafts, people] = await Promise.all([
-    sb.from("outreach_drafts").select("target_id").eq("workspace_id", workspaceId).in("target_id", ids),
-    sb.from("outreach_people").select("id, target_id, person, rolle, email, email_art").eq("workspace_id", workspaceId).in("target_id", ids),
+  const [targetIds, draftedIds] = await Promise.all([
+    pagedIds(() => sb.from("outreach_targets").select("id")
+      .eq("workspace_id", workspaceId).eq("status", "recherchiert").is("skip_reason", null)
+      .gte("created_at", since).order("created_at", { ascending: true }), "id"),
+    pagedIds(() => sb.from("outreach_drafts").select("target_id").eq("workspace_id", workspaceId).not("target_id", "is", null).order("id"), "target_id"),
   ]);
-  if (drafts.error || people.error) throw new Error("Warteschlange nicht lesbar");
-  const done = new Set((drafts.data || []).map((d: { target_id?: string }) => String(d.target_id)));
+  const done = new Set(draftedIds);
+  const open = targetIds.filter((id) => !done.has(id)).slice(0, QUEUE_SCAN);
+  if (!open.length) return [];
+  const [targets, people] = await Promise.all([
+    sb.from("outreach_targets").select(TARGET_COLS).eq("workspace_id", workspaceId).in("id", open),
+    sb.from("outreach_people").select("id, target_id, person, rolle, email, email_art").eq("workspace_id", workspaceId).in("target_id", open),
+  ]);
+  if (targets.error || people.error) throw new Error("Warteschlange nicht lesbar");
+  const rows = ((targets.data || []) as QueueTarget[]).sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
   const out: Candidate[] = [];
   for (const target of rows) {
-    if (done.has(String(target.id))) continue;
     const person = pickPerson((people.data || []) as QueuePerson[], target, env.guard);
     if (!person) continue;
     out.push({ target, person, ctx: candidateContext(target, person, env) });

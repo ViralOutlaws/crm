@@ -61,6 +61,7 @@ import {
   loadDraftEnv,
   publicCandidate,
   QUEUE_LIMIT_MAX,
+  QUEUE_SCAN,
 } from "../_shared/outreach_queue.ts";
 
 /** Nur diese Bots dürfen Outreach-Erstmails holen und einreichen. */
@@ -669,7 +670,7 @@ async function outreachQueue(admin: SupabaseClient, scope: { bot: BotId; workspa
   assertOutreachBot(scope);
   const limit = Math.max(1, Math.min(QUEUE_LIMIT_MAX, Number(body.limit) || 10));
   const env = await loadDraftEnv(admin, scope.workspace_id);
-  const all = await listCandidates(admin, scope.workspace_id, env, 300);
+  const all = await listCandidates(admin, scope.workspace_id, env, QUEUE_SCAN);
   return {
     ok: true,
     total: all.length,
