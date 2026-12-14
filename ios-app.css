@@ -1,0 +1,280 @@
+/* iOS-Entwurf: nur Handy. Desktop bleibt unverändert. */
+html{background:#0f0f0f}
+
+/* Installiert oder Demo-Vorschau: Fläche für Notch und Home-Balken. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body{min-height:100dvh;min-height:-webkit-fill-available}
+}
+
+.ios-demo-banner{
+  display:none;
+}
+
+@media (max-width:768px){
+  html,body{overscroll-behavior-y:contain}
+  input,select,textarea{font-size:16px!important}
+
+  /* Kopf wie eine App-Leiste */
+  #top-header{
+    padding:8px 16px calc(8px) 16px;
+    padding-top:calc(8px + env(safe-area-inset-top, 0px));
+    min-height:calc(52px + env(safe-area-inset-top, 0px));
+    height:auto;
+    border-bottom-color:rgba(255,255,255,.08);
+  }
+  body.ios-preview #top-header,
+  html.ios-demo #top-header{
+    padding-top:calc(8px + var(--ios-status, 54px));
+    min-height:calc(52px + var(--ios-status, 54px));
+  }
+  #mobile-menu-btn{display:none!important}
+  #header-right .header-btn:not(#dark-toggle){display:none}
+  #dark-toggle{min-width:44px;min-height:44px;border:none;background:transparent}
+  #page-title{
+    font-size:17px!important;
+    font-weight:650!important;
+    letter-spacing:-.02em!important;
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",var(--font-sans)!important;
+  }
+  .page{
+    padding:12px 16px calc(112px + env(safe-area-inset-bottom, 0px))!important;
+    animation:ios-page-in .34s cubic-bezier(.2,.8,.2,1);
+  }
+  @media (prefers-reduced-motion:reduce){
+    .page{animation:none}
+  }
+
+  /* Tab-Leiste */
+  #bottom-nav{
+    display:flex;
+    align-items:stretch;
+    gap:0;
+    padding:4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    min-height:calc(58px + env(safe-area-inset-bottom, 0px));
+    background:rgba(12,12,12,.78)!important;
+    -webkit-backdrop-filter:blur(28px) saturate(180%);
+    backdrop-filter:blur(28px) saturate(180%);
+    border-top:1px solid rgba(255,255,255,.1);
+    box-shadow:0 -8px 30px rgba(0,0,0,.25);
+  }
+  body:not(.dark-mode) #bottom-nav{
+    background:rgba(255,255,255,.78)!important;
+    border-top-color:rgba(0,0,0,.08);
+  }
+  .bottom-nav-item{
+    gap:3px;
+    padding:6px 4px 4px;
+    min-height:48px;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.01em;
+    text-transform:none;
+    color:rgba(140,140,140,.95);
+    border-radius:12px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .bottom-nav-item .bni,
+  .bottom-nav-item .tab-ico{
+    width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:20px;line-height:1;
+  }
+  .bottom-nav-item .tab-ico svg,
+  .bottom-nav-item .tab-ico .vo-ico{width:22px;height:22px}
+  .bottom-nav-item.active{
+    color:var(--yellow);
+    background:transparent;
+  }
+  .bottom-nav-item.active .tab-ico{
+    filter:none;
+  }
+  .bottom-nav-item:active{transform:scale(.96)}
+
+  #fab{bottom:calc(78px + env(safe-area-inset-bottom, 0px));right:16px}
+  #haptik-toasts{bottom:calc(90px + env(safe-area-inset-bottom, 0px))}
+
+  /* Modals als Sheet von unten */
+  .overlay{
+    align-items:flex-end;
+    padding:0;
+    background:rgba(0,0,0,.46);
+  }
+  .overlay .modal{
+    width:100%;
+    max-width:100%;
+    border-radius:18px 18px 0 0;
+    max-height:min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px));
+    transform:translateY(28px);
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+  }
+  .overlay.open .modal{transform:translateY(0)}
+  .overlay .modal::before{
+    content:"";
+    display:block;
+    width:36px;height:4px;
+    border-radius:4px;
+    background:rgba(150,150,150,.45);
+    margin:8px auto 0;
+  }
+  .modal-footer{
+    position:sticky;bottom:0;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Mehr-Sheet */
+  #autosave-indicator{display:none}
+  #ios-more{
+    position:fixed;inset:0;z-index:400;
+    display:none;
+    align-items:flex-end;
+    background:rgba(0,0,0,.46);
+    padding-bottom:calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+  html.ios-demo #ios-more{padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px));}
+  #ios-more.open{display:flex}
+  #ios-more .ios-sheet{
+    width:100%;
+    max-height:min(84dvh, 680px);
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    background:var(--glass-bg, rgba(20,20,20,.92));
+    -webkit-backdrop-filter:blur(28px) saturate(180%);
+    backdrop-filter:blur(28px) saturate(180%);
+    border:1px solid var(--glass-bd, rgba(255,255,255,.1));
+    border-bottom:none;
+    border-radius:18px 18px 0 0;
+    padding:8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 -18px 50px rgba(0,0,0,.35);
+    animation:ios-sheet-in .32s cubic-bezier(.2,.8,.2,1);
+  }
+  #ios-more .grab{
+    width:36px;height:4px;border-radius:4px;background:rgba(150,150,150,.45);margin:6px auto 12px;
+  }
+  #ios-more h3{
+    margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;
+  }
+  #ios-more .ios-row{
+    display:flex;align-items:center;gap:12px;
+    width:100%;text-align:left;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.06);
+    color:var(--ink);
+    border-radius:12px;
+    padding:10px 14px;
+    min-height:44px;
+    margin:0 0 6px;
+    font:inherit;font-size:16px;font-weight:550;
+    cursor:pointer;
+  }
+  body:not(.dark-mode) #ios-more .ios-row{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.06)}
+  #ios-more .ios-row:active{transform:scale(.98)}
+  #ios-more .ios-row .ico{width:22px;display:inline-flex;justify-content:center;font-size:18px}
+  #ios-more .ios-hint{
+    font-size:12px;color:var(--muted);line-height:1.45;padding:8px 4px 4px;
+  }
+
+  /* Pull-to-refresh */
+  #ios-ptr{
+    position:absolute;left:0;right:0;top:0;
+    height:0;overflow:visible;pointer-events:none;z-index:5;
+    display:flex;justify-content:center;
+  }
+  #ios-ptr .dot{
+    width:22px;height:22px;margin-top:8px;
+    border:2px solid rgba(245,196,0,.25);
+    border-top-color:var(--yellow);
+    border-radius:50%;
+    opacity:0;
+    transform:scale(.6);
+  }
+  #ios-ptr.on .dot{opacity:1;animation:ios-spin .7s linear infinite}
+
+  .ios-demo-banner{
+    display:block;
+    position:sticky;top:0;z-index:8;
+    margin:-12px -16px 12px;
+    padding:6px 16px;
+    background:rgba(245,196,0,.14);
+    color:#f5c400;
+    font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    text-align:center;
+  }
+}
+
+/* Demo-Vorschau: simulierte Statusleiste, nur bei ?demo=ios */
+html.ios-demo{
+  --ios-status:54px;
+}
+html.ios-demo body{padding:0}
+#ios-status{
+  display:none;
+}
+html.ios-demo #ios-status{
+  display:flex;
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  height:var(--ios-status);
+  padding:14px 28px 0;
+  align-items:flex-start;justify-content:space-between;
+  color:#fff;font:600 15px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  pointer-events:none;
+  background:linear-gradient(to bottom, rgba(0,0,0,.35), transparent 80%);
+}
+html.ios-demo #ios-status .clock{letter-spacing:.02em;padding-left:4px}
+html.ios-demo #ios-status .icons{display:flex;gap:6px;align-items:center;opacity:.95}
+html.ios-demo #ios-home{
+  display:block;
+  position:fixed;left:50%;bottom:6px;z-index:260;
+  width:126px;height:5px;margin-left:-63px;
+  border-radius:4px;background:rgba(255,255,255,.55);
+  pointer-events:none;
+}
+body:not(.dark-mode).ios-preview #ios-status,
+html.ios-demo body:not(.dark-mode) #ios-status{color:#111}
+
+@keyframes ios-page-in{
+  from{opacity:0;transform:translate3d(22px,0,0)}
+  to{opacity:1;transform:none}
+}
+@keyframes ios-sheet-in{
+  from{transform:translateY(36px);opacity:.6}
+  to{transform:none;opacity:1}
+}
+@keyframes ios-spin{to{transform:rotate(360deg)}}
+
+@media (max-width:768px){
+  body.dark-mode #page-kanban [id^="kb-"] > div:first-child,
+  body.dark-mode .kb-col-head,
+  body.dark-mode #kanban-board > div > div:first-child{
+    background:rgba(255,255,255,.06)!important;
+    color:var(--ink)!important;
+    border-color:rgba(255,255,255,.1)!important;
+  }
+}
+
+@media (max-width:768px){
+  #page-outreach.thread-open #outreach-thread{
+    position:fixed;
+    top:calc(52px + env(safe-area-inset-top, 0px));
+    left:0;right:0;
+    bottom:calc(58px + env(safe-area-inset-bottom, 0px));
+    z-index:160;
+    overflow:auto;
+    margin:0;
+    border-radius:16px 16px 0 0;
+    padding:16px 16px 24px;
+  }
+  html.ios-demo #page-outreach.thread-open #outreach-thread{
+    top:calc(52px + var(--ios-status, 54px));
+    bottom:calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  #page-outreach.thread-open #fab{display:none}
+}
+
+@media (max-width:768px){
+  html:has(#page-outreach.thread-open) #fab,
+  html:has(#ios-more.open) #fab{display:none!important}
+  #page-outreach.thread-open #outreach-thread{
+    background:rgba(16,16,16,.94);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    backdrop-filter:blur(30px) saturate(180%);
+  }
+}
