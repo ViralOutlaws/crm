@@ -4,18 +4,6 @@ verify_jwt = false
 [functions.social-post]
 verify_jwt = false
 
-# Jarvis prüft das Nutzer-JWT selbst (RLS) und muss OPTIONS/CORS ohne Gateway-JWT beantworten.
-[functions.jarvis-chat]
-verify_jwt = false
-
-# Stimme: gleicher Grund. Der Schlüssel ELEVENLABS_API_KEY bleibt nur hier.
-[functions.jarvis-tts]
-verify_jwt = false
-
-# Versand an die Grok-Bots. Prüft das Nutzer-JWT selbst. Webhook-Secrets bleiben hier.
-[functions.jarvis-dispatch]
-verify_jwt = false
-
 # Rückkanal der Bots. Auth ist der Bot-Token gegen bot_tokens, nicht das Nutzer-JWT.
 [functions.bot-api]
 verify_jwt = false
@@ -34,7 +22,7 @@ verify_jwt = false
 [functions.inbox-draft]
 verify_jwt = false
 
-# Outreach prüft das Nutzer-JWT selbst. Mail-Secrets und ANTHROPIC_API_KEY bleiben nur hier.
+# Outreach prüft das Nutzer-JWT selbst. Mail-Secrets bleiben nur hier.
 [functions.outreach-research]
 verify_jwt = false
 

@@ -11,7 +11,7 @@
   const SECTIONS = [
     { k: 'ton', l: 'So klingst du', icon: 'chat', help: 'Stimme für jeden Entwurf.' },
     { k: 'begruessung', l: 'Begrüßung und Abschluss', icon: 'mail', help: 'Anfang und Schluss jeder Mail.' },
-    { k: 'niemals', l: 'Niemals', icon: 'shield', help: 'Diese Regeln bricht die KI nicht.' },
+    { k: 'niemals', l: 'Niemals', icon: 'shield', help: 'Diese Regeln gelten für alle Entwürfe.' },
     { k: 'faq', l: 'Häufige Fragen', icon: 'light', help: 'Kurze Antworten, die so übernommen werden dürfen.' },
     { k: 'preise', l: 'Preise & Pakete', icon: 'euro', help: 'Nur diese Pakete. Steht ein Preis nicht hier, wird keiner erfunden.' },
   ];
@@ -167,7 +167,7 @@
       const page = document.createElement('div');
       page.className = 'page';
       page.id = 'page-wissensbasis';
-      page.innerHTML = '<div class="sec-header"><div class="sec-title">Wissensbasis</div><span class="reel-live">LIVE</span></div><p style="font-size:12px;color:var(--muted);margin:0 0 12px">Alle KI-Entwürfe halten sich an diese Regeln. Nichts wird von allein gesendet.</p><div id="wissen-body"></div>';
+      page.innerHTML = '<div class="sec-header"><div class="sec-title">Wissensbasis</div><span class="reel-live">LIVE</span></div><p style="font-size:12px;color:var(--muted);margin:0 0 12px">Alle Entwürfe halten sich an diese Regeln. Nichts wird von allein gesendet.</p><div id="wissen-body"></div>';
       main.parentNode.insertBefore(page, main);
     }
     const orig = window.showPage;
@@ -245,7 +245,7 @@
           const req = c.ana || c.notes || '';
           return `<div class="pl-card reel-card" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','${esc(c.id)}')">
             <div class="reel-name" onclick="openContactDetail('${esc(c.id)}')">${esc(c.firma)}</div>
-            <div class="reel-val-row"><span class="reel-val">${v.n ? eur(v.n) : '–'}</span>${v.ki ? `<span class="chip" title="${esc(c.kiGrund || 'KI-Schätzung')}">KI-Schätzung</span>` : ''}</div>
+            <div class="reel-val-row"><span class="reel-val">${v.n ? eur(v.n) : '–'}</span>${v.ki ? `<span class="chip" title="${esc(c.kiGrund || 'Schätzung')}">Schätzung</span>` : ''}</div>
             <div class="reel-req">${esc(req)}</div>
             <div class="reel-foot ${days >= 14 ? 'late' : ''}">seit ${days} ${days === 1 ? 'Tag' : 'Tagen'}</div>
           </div>`;
@@ -633,13 +633,13 @@
   }
   function draftPane(c) {
     if (c.draft_status === 'discarded') return '';
-    return `<div class="draft-card"><div style="font-size:11px;font-weight:700;letter-spacing:.4px">KI-Entwurf</div>
+    return `<div class="draft-card"><div style="font-size:11px;font-weight:700;letter-spacing:.4px">Antwortvorschlag</div>
       <textarea class="draft-box" id="draft-${esc(c.id)}">${esc(c.draft_body || '')}</textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <button class="btn-yellow" onclick="reelSend('${esc(c.id)}')">Senden</button>
         <button class="btn-ghost btn-sm" onclick="reelRewrite('${esc(c.id)}')">Neu schreiben</button>
         <button class="btn-ghost btn-sm" onclick="reelDropDraft('${esc(c.id)}')">Verwerfen</button>
-        <button class="btn-ghost btn-sm" onclick="reelDraft('${esc(c.id)}')">KI-Antwort schreiben</button>
+        <button class="btn-ghost btn-sm" onclick="reelDraft('${esc(c.id)}')">Antwortvorschlag einsetzen</button>
       </div></div>`;
   }
   window.reelSanitize = function (html, images) {

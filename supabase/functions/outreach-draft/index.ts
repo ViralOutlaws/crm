@@ -1,13 +1,10 @@
-// Schreibt Entwürfe. Prüft das Nutzer-JWT selbst. Verschickt nichts.
-import { anthropicText, cors, json, userClient } from "../_shared/edge_auth.ts";
+// Schreibt Entwürfe aus der eingebauten Vorlage, ohne externe KI. Prüft das Nutzer-JWT selbst. Verschickt nichts.
+// Die guten Erstmails schreibt der Grok-Bot morgens über bot-api (outreach_queue / outreach_submit).
+import { cors, json, userClient } from "../_shared/edge_auth.ts";
 import { loadGuard } from "../_shared/outreach_db.ts";
 import {
-  anlassSatz,
-  draftUserPrompt,
   finalizeMail,
   outreachSkip,
-  parseMailJson,
-  reviewMail,
   SUBSTANCE_LABEL,
   websiteDomain,
   emailFitsSite,
@@ -30,8 +27,7 @@ Deno.serve(async (req) => {
     const people = await peopleQuery;
     if (people.error) return json({ error: people.error.message }, 400);
     const known = await loadGuard(sb, workspaceId);
-    const [wissen, refs] = await Promise.all([
-      sb.from("wissensbasis").select("section, content").eq("workspace_id", workspaceId),
+    const [refs] = await Promise.all([
       sb.from("contacts").select("firma, branche, ort, web, notes, status, archiviert").eq("workspace_id", workspaceId).eq("status", "gewonnen").limit(8),
     ]);
     const references: PortfolioRef[] = (refs.data || []).filter((c: { archiviert?: boolean }) => !c.archiviert).map((c: { firma?: string; branche?: string; ort?: string; web?: string; notes?: string }) => ({
@@ -111,21 +107,7 @@ Deno.serve(async (req) => {
         observations,
         references,
       };
-      const prompt = draftUserPrompt({ ...ctx, wissen: wissen.data || [] });
-      const first = parseMailJson(await anthropicText("Du schreibst nur den JSON-Entwurf. Du versendest nichts.", prompt, 1000));
-      let mail = finalizeMail({ ...ctx, attempts: first ? [first] : [] });
-      if (mail.ok && mail.source !== "ki" && first) {
-        const issues = reviewMail(first.body, { observations, references, anlass: anlassSatz(ctx), beleg: first.beleg, pageText: ctx.pageText, ort: ctx.ort, plz: ctx.plz });
-        const second = parseMailJson(await anthropicText(
-          "Du korrigierst nur den JSON-Entwurf. Du versendest nichts.",
-          `${prompt}\n\nDer Entwurf ist durchgefallen: ${issues.join(", ")}. Schreibe ihn neu und halte den Aufbau genau ein.`,
-          1000,
-        ));
-        if (second) {
-          const again = finalizeMail({ ...ctx, attempts: [second] });
-          if (again.ok && again.source === "ki") mail = again;
-        }
-      }
+      const mail = finalizeMail({ ...ctx, attempts: [] });
       if (!mail.ok) {
         await sb.from("outreach_targets").update({ status: "duenn", skip_reason: SUBSTANCE_LABEL, updated_at: new Date().toISOString() }).eq("id", row.id);
         skipped.push({ id: person.id, reason: SUBSTANCE_LABEL });

@@ -1,5 +1,5 @@
 // Viral Outlaws CRM – Service Worker
-const CACHE = 'vo-crm-v23';
+const CACHE = 'vo-crm-v25';
 const ASSETS = ['/', '/index.html', '/crm-reel.js', '/outreach.js', '/anruf-rules.js', '/anruf-cockpit.js', '/manifest.json'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  // Jarvis hat einen eigenen Service Worker unter /jarvis/. Nicht cachen und nicht abfangen.
+  // /jarvis/ räumt nur noch den alten Jarvis-Service-Worker ab. Nicht cachen und nicht abfangen.
   try {
     const path = new URL(e.request.url).pathname;
     if (path === '/jarvis' || path.startsWith('/jarvis/')) return;

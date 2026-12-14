@@ -1,5 +1,5 @@
-// Antwort im Outreach-Postfach. Ein KI-Entwurf verschickt nichts. Senden nur mit confirm.
-import { anthropicText, cors, json, userClient } from "../_shared/edge_auth.ts";
+// Antwort im Outreach-Postfach. Der Antwortvorschlag ist ein fester Text ohne externe KI und verschickt nichts. Senden nur mit confirm.
+import { cors, json, userClient } from "../_shared/edge_auth.ts";
 import { loadSignature, sentStats } from "../_shared/outreach_db.ts";
 import { mailConfig, sendAndFile } from "../_shared/mail.ts";
 import { DAILY_LIMIT_DEFAULT, GAP_MINUTES_DEFAULT, outreachMessageId, sendDecision, withSignature } from "../_shared/outreach.ts";
@@ -21,16 +21,8 @@ Deno.serve(async (req) => {
     }
 
     if (op === "draft") {
-      const [msgs, wissen] = await Promise.all([
-        sb.from("outreach_messages").select("direction, from_addr, body_text, created_at").eq("draft_id", draftId).order("created_at"),
-        sb.from("wissensbasis").select("section, content").eq("workspace_id", workspaceId),
-      ]);
-      const history = (msgs.data || []).map((m: { direction?: string; from_addr?: string; body_text?: string }) => `${m.direction} ${m.from_addr || ""}: ${m.body_text || ""}`).join("\n").slice(0, 8000);
-      const rules = (wissen.data || []).map((w: { section?: string; content?: string }) => `${w.section}: ${w.content}`).join("\n").slice(0, 4000);
-      const system = "Du schreibst eine kurze Antwort auf Deutsch für Kim, Viral Outlaws. Halte die Wissensbasis ein. Erfinde keine Preise, Termine oder Referenzen. Nur der Mailtext, ohne Betreff. Du versendest nichts.";
-      const user = `Regeln:\n${rules}\n\nBisheriges Gespräch:\n${history}\n\nUnsere erste Mail:\n${row.body || ""}`;
-      const text = (await anthropicText(system, user, 700))?.trim()
-        || "Guten Tag,\n\nvielen Dank für Ihre Nachricht. Ich schaue es mir an und melde mich.\n\nViele Grüße\nKim";
+      // Keine externe KI mehr: fester Vorschlag, Kim schreibt die Antwort selbst fertig.
+      const text = "Guten Tag,\n\nvielen Dank für Ihre Nachricht. Ich schaue es mir an und melde mich.\n\nViele Grüße\nKim";
       await sb.from("outreach_drafts").update({ reply_body: text, updated_at: new Date().toISOString() }).eq("id", draftId);
       return json({ ok: true, sent: false, text });
     }

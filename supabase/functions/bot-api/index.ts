@@ -51,6 +51,21 @@ import {
   wiedervorlageText,
   type LeadFields,
 } from "../_shared/bot_calls.ts";
+import {
+  checkSubmission,
+  giveUpCandidate,
+  insertDraft,
+  issueHints,
+  listCandidates,
+  loadCandidate,
+  loadDraftEnv,
+  publicCandidate,
+  QUEUE_LIMIT_MAX,
+  QUEUE_SCAN,
+} from "../_shared/outreach_queue.ts";
+
+/** Nur diese Bots dürfen Outreach-Erstmails holen und einreichen. */
+const OUTREACH_BOTS = new Set<string>(["developy"]);
 
 const rates = { valid: new Map<string, number[]>(), invalid: new Map<string, number[]>() };
 
@@ -105,6 +120,9 @@ Deno.serve(async (req) => {
   try {
     if (req.method === "GET") {
       const url = new URL(req.url);
+      if (url.searchParams.get("op") === "outreach_queue") {
+        return json(await outreachQueue(admin, scope, { limit: url.searchParams.get("limit") }), 200, headers);
+      }
       const runId = url.searchParams.get("run_id");
       if (runId) return json(await getRun(admin, scope, runId), 200, headers);
       return json(await listRuns(admin, scope), 200, headers);
@@ -135,6 +153,12 @@ Deno.serve(async (req) => {
     if (op === "log_call") return json(await logCall(admin, scope, body), 200, headers);
     if (op === "list_calls") return json(await listCalls(admin, scope, body), 200, headers);
     if (op === "set_do_not_call") return json(await setDoNotCall(admin, scope, body), 200, headers);
+    if (op === "outreach_queue") return json(await outreachQueue(admin, scope, body), 200, headers);
+    if (op === "outreach_submit") {
+      const res = await outreachSubmit(admin, scope, body);
+      return json(res, res.ok ? 200 : 422, headers);
+    }
+    if (op === "outreach_give_up") return json(await outreachGiveUp(admin, scope, body), 200, headers);
     return json({ error: "Unbekannte Operation." }, 400, headers);
   } catch (e) {
     const msg = publicError(e);
@@ -630,6 +654,61 @@ async function setDoNotCall(admin: SupabaseClient, scope: { bot: BotId; workspac
   const upd = await admin.from("call_leads").update(patch).eq("id", plan.leadId).eq("workspace_id", scope.workspace_id);
   if (upd.error) throw new Error("Sperre nicht gesetzt.");
   return { ok: true, lead_id: plan.leadId, do_not_call: plan.on, sperre_seit: patch.sperre_seit };
+}
+
+function assertOutreachBot(scope: { bot: BotId; workspace_id: string }) {
+  if (!OUTREACH_BOTS.has(String(scope.bot))) throw new Error("Outreach ist für diesen Bot nicht erlaubt.");
+}
+
+function assertTarget(id: unknown): string {
+  const value = String(id || "");
+  if (!UUID.test(value)) throw new Error("Kandidat nicht gefunden.");
+  return value;
+}
+
+async function outreachQueue(admin: SupabaseClient, scope: { bot: BotId; workspace_id: string }, body: Record<string, unknown>) {
+  assertOutreachBot(scope);
+  const limit = Math.max(1, Math.min(QUEUE_LIMIT_MAX, Number(body.limit) || 10));
+  const env = await loadDraftEnv(admin, scope.workspace_id);
+  const all = await listCandidates(admin, scope.workspace_id, env, QUEUE_SCAN);
+  return {
+    ok: true,
+    total: all.length,
+    candidates: all.slice(0, limit).map((c) => publicCandidate(c, env)),
+    answer_format: { subject: "string", body: "string", beleg: "string (wörtliche Stelle aus page_text oder leer)" },
+  };
+}
+
+async function outreachSubmit(admin: SupabaseClient, scope: { bot: BotId; workspace_id: string }, body: Record<string, unknown>) {
+  assertOutreachBot(scope);
+  const targetId = assertTarget(body.target_id);
+  const personId = body.person_id == null || body.person_id === "" ? undefined : String(body.person_id);
+  if (personId && !UUID.test(personId)) throw new Error("Person gehört nicht zu diesem Kandidaten.");
+  for (const key of ["subject", "body", "beleg"]) {
+    if (body[key] != null && typeof body[key] !== "string") throw new Error(`${key} muss Text sein.`);
+  }
+  const env = await loadDraftEnv(admin, scope.workspace_id);
+  const found = await loadCandidate(admin, scope.workspace_id, env, targetId, personId);
+  if (!found.ok) return { ok: false, target_id: targetId, issues: [found.error], hints: [] };
+  const checked = checkSubmission(found.candidate.ctx, {
+    subject: String(body.subject || ""),
+    body: String(body.body || ""),
+    beleg: body.beleg == null ? "" : String(body.beleg),
+  });
+  if (!checked.ok) return { ok: false, target_id: targetId, issues: checked.issues, hints: issueHints(checked.issues) };
+  if (body.dry_run === true) return { ok: true, dry_run: true, target_id: targetId, stored: false };
+  const row = await insertDraft(admin, scope.workspace_id, found.candidate, checked);
+  return { ok: true, target_id: targetId, draft_id: row.id, status: row.status, stored: true };
+}
+
+async function outreachGiveUp(admin: SupabaseClient, scope: { bot: BotId; workspace_id: string }, body: Record<string, unknown>) {
+  assertOutreachBot(scope);
+  const targetId = assertTarget(body.target_id);
+  const env = await loadDraftEnv(admin, scope.workspace_id);
+  const found = await loadCandidate(admin, scope.workspace_id, env, targetId);
+  if (!found.ok) throw new Error(found.error.includes("nicht gefunden") ? "Kandidat nicht gefunden." : found.error);
+  const res = await giveUpCandidate(admin, scope.workspace_id, found.candidate, body.template !== false);
+  return { ...res, target_id: targetId };
 }
 
 function publicRun(row: Record<string, unknown>) {
