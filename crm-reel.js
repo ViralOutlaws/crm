@@ -288,9 +288,9 @@
     const pipe = openPipeline();
     const year = new Date().getFullYear();
     const paid = (DB.rechnungen || []).filter((r) => r.status === 'bezahlt' && String(r.datum || '').startsWith(String(year)));
-    const umsatz = paid.reduce((s, r) => s + (typeof sumPositions === 'function' ? sumPositions(r.positions).brutto : 0), 0);
+    const umsatz = paid.reduce((s, r) => s + (typeof rechnungZahlbetrag === 'function' ? rechnungZahlbetrag(r) : 0), 0);
     const offeneRg = (DB.rechnungen || []).filter((r) => typeof isOpenRechnung === 'function' ? isOpenRechnung(r) : (r.status === 'offen-rg' || r.status === 'ueberfaellig'));
-    const offen = offeneRg.reduce((s, r) => s + (typeof sumPositions === 'function' ? sumPositions(r.positions).brutto : 0), 0);
+    const offen = offeneRg.reduce((s, r) => s + (typeof rechnungZahlbetrag === 'function' ? rechnungZahlbetrag(r) : 0), 0);
     const contacts = (DB.contacts || []).filter((c) => !c.archiviert);
     const now = new Date();
     const inMonth = (d, shift) => { const x = new Date(d || 0); const p = new Date(now.getFullYear(), now.getMonth() - (shift || 0), 1); return x.getFullYear() === p.getFullYear() && x.getMonth() === p.getMonth(); };
@@ -347,7 +347,7 @@
     for (let i = n - 1; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const sum = (DB.rechnungen || []).filter((r) => r.status === 'bezahlt' && r.datum && new Date(r.datum).getMonth() === d.getMonth() && new Date(r.datum).getFullYear() === d.getFullYear())
-        .reduce((s, r) => s + (typeof sumPositions === 'function' ? sumPositions(r.positions).brutto : 0), 0);
+        .reduce((s, r) => s + (typeof rechnungZahlbetrag === 'function' ? rechnungZahlbetrag(r) : 0), 0);
       rows.push({ sum, now: i === 0, label: d.toLocaleString('de-DE', { month: 'short' }) });
     }
     const max = Math.max(1, ...rows.map((r) => r.sum));
