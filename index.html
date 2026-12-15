@@ -3379,7 +3379,7 @@ function haptikSpec(pageId) {
   if(pageId === 'rechnungen') {
     const list = (DB.rechnungen || []).filter(r => !r.archiviert);
     const offen = list.filter(r => r.status === 'offen-rg' || r.status === 'ueberfaellig');
-    const sum = offen.reduce((s, r) => s + (sumPositions(r.positions).netto || 0), 0);
+    const sum = offen.reduce((s, r) => s + (rechnungZahlbetrag(r, 'netto') || 0), 0);
     return [
       { label: 'Offen', n: list.filter(r => r.status === 'offen-rg').length, kind: 'n', tone: 'orange', sub: 'nicht bezahlt', tip: 'Rechnungen mit Status offen.' },
       { label: 'Überfällig', n: list.filter(r => r.status === 'ueberfaellig').length, kind: 'n', tone: 'yellow', sub: 'Frist vorbei', tip: 'Rechnungen mit Status überfällig.' },
@@ -3946,6 +3946,22 @@ function sumPositions(positions) {
   return { netto, mwst, brutto: netto+mwst };
 }
 
+// Betrag, der mit dieser Rechnung tatsächlich fließt. Grundlage für Umsatz, Einnahmen und Offen-Summen.
+// Schlussrechnung: Gesamtauftrag minus bereits geleistete Anzahlung (die Anzahlung zählt mit ihrer eigenen Rechnung).
+// Anzahlungsrechnung mit Betrag: nur der Anzahlungsbetrag. Alles andere: Summe der Positionen.
+// Zuordnung nach Rechnungsdatum (ein Zahlungsdatum wird nicht gespeichert).
+function rechnungZahlbetrag(r, kind) {
+  const sum = sumPositions(r && r.positions);
+  const netto = kind === 'netto';
+  const base = netto ? sum.netto : sum.brutto;
+  const anz = Number(r && r.anzahl) || 0;
+  if (!r || anz <= 0) return base;
+  const anzBase = netto && sum.brutto > 0 ? anz * (sum.netto / sum.brutto) : anz;
+  if (r.rTyp === 'schluss') return Math.max(0, base - anzBase);
+  if (r.rTyp === 'anzahlung') return anzBase;
+  return base;
+}
+
 // ==================================================
 // CONTACTS
 // ==================================================
@@ -4085,7 +4101,7 @@ function renderContacts() {
   // get total value per contact
   tbody.innerHTML = list.map(c => {
     const rgs = DB.rechnungen.filter(r=>r.kundeId===c.id && r.status!=='entwurf');
-    const wert = rgs.reduce((s,r)=>s+sumPositions(r.positions).brutto,0);
+    const wert = rgs.reduce((s,r)=>s+rechnungZahlbetrag(r),0);
     const lastUpdate = c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('de-DE') : '–';
     return `<tr style="cursor:pointer" onclick="openContactDetail('${c.id}')">
       <td data-label="Firma" class="bold"><div style="display:flex;align-items:center;gap:10px">
@@ -4894,18 +4910,10 @@ function renderDashboard() {
   const offeneAngebote = DB.angebote.filter(a=>a.status==='gesendet');
   const pipelineWert = offeneAngebote.reduce((s,a)=>s+sumPositions(a.positions).brutto,0);
   const bezahlteRg = DB.rechnungen.filter(r=>r.status==='bezahlt');
-  const umsatz = bezahlteRg.reduce((s,r)=>{
-    const brutto = sumPositions(r.positions).brutto;
-    const abzug = (r.rTyp==='schluss' && r.anzahl>0) ? r.anzahl : 0;
-    return s + Math.max(0, brutto - abzug);
-  },0);
+  const umsatz = bezahlteRg.reduce((s,r)=>s+rechnungZahlbetrag(r),0);
   const kunden = DB.contacts.filter(c=>c.status==='gewonnen').length;
   const offeneRg = DB.rechnungen.filter(isOpenRechnung);
-  const offenWert = offeneRg.reduce((s,r)=>{
-    const brutto = sumPositions(r.positions).brutto;
-    const abzug = (r.rTyp==='schluss' && r.anzahl>0) ? r.anzahl : 0;
-    return s + Math.max(0, brutto - abzug);
-  },0);
+  const offenWert = offeneRg.reduce((s,r)=>s+rechnungZahlbetrag(r),0);
 
   const kpiSet = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
   kpiSet('kpi-pipeline', fmtEur(pipelineWert));
@@ -4939,7 +4947,7 @@ function renderDashboard() {
     return `<div class="recent-item dash-hit" role="button" tabindex="0" onclick="dashRechnung('${esc(r.id)}')" onkeydown="dashKey(event)">
       <div class="recent-name">${esc(c?.firma||'?')}</div>
       <div class="recent-date">${getBadge(r.status)}</div>
-      <div class="recent-amt">${fmtEur(sumPositions(r.positions).brutto)}</div>
+      <div class="recent-amt">${fmtEur(rechnungZahlbetrag(r))}</div>
     </div>`;
   }).join('') : '<div style="color:var(--muted);font-size:12px;padding:10px 0">Noch keine Rechnungen</div>';
 
@@ -6945,7 +6953,7 @@ function runGlobalSearch(q){
   }
   if(rechnungen.length){
     html+=`<div class="gs-section-label">Rechnungen</div>`;
-    rechnungen.forEach(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);_gsResults.push({type:'rechnung',id:r.id});html+=`<div class="gs-result" onclick="gsGoto('rechnung','${r.id}')"><div class="gs-result-icon">🧾</div><div class="gs-result-main"><div class="gs-result-title">${esc(r.betreff)}</div><div class="gs-result-sub">${esc(r.nr||'')} · ${esc(c?.firma||'')}</div></div><div class="gs-result-badge">${fmtEur(sumPositions(r.positions).brutto)}</div></div>`;});
+    rechnungen.forEach(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);_gsResults.push({type:'rechnung',id:r.id});html+=`<div class="gs-result" onclick="gsGoto('rechnung','${r.id}')"><div class="gs-result-icon">🧾</div><div class="gs-result-main"><div class="gs-result-title">${esc(r.betreff)}</div><div class="gs-result-sub">${esc(r.nr||'')} · ${esc(c?.firma||'')}</div></div><div class="gs-result-badge">${fmtEur(rechnungZahlbetrag(r))}</div></div>`;});
   }
   if(!html) html=`<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">${q?'Keine Ergebnisse für "'+esc(q)+'"':'Tippe um zu suchen…'}</div>`;
   el.innerHTML=html;
@@ -7055,12 +7063,12 @@ function renderRechnungenSummary(){
   if(!el) return;
   const all=DB.rechnungen;
   const ueber=all.filter(r=>(r.status==='ueberfaellig') || (r.status==='offen-rg' && r.faellig && new Date(r.faellig)<new Date()));
-  const sumRg = pred => fmtEur(all.filter(pred).reduce((s,r)=>s+sumPositions(r.positions).brutto,0));
+  const sumRg = pred => fmtEur(all.filter(pred).reduce((s,r)=>s+rechnungZahlbetrag(r),0));
   const stats=[
     {label:'Entwurf',val:all.filter(r=>r.status==='entwurf').length,sub:sumRg(r=>r.status==='entwurf'),color:'var(--muted)',icon:'✏'},
     {label:'Offen',val:all.filter(r=>r.status==='offen-rg').length,sub:sumRg(r=>r.status==='offen-rg'),color:'var(--orange)',icon:'⏳'},
     {label:'Bezahlt',val:all.filter(r=>r.status==='bezahlt').length,sub:sumRg(r=>r.status==='bezahlt'),color:'var(--green)',icon:'✅'},
-    {label:'Überfällig',val:ueber.length,sub:ueber.length?fmtEur(ueber.reduce((s,r)=>s+sumPositions(r.positions).brutto,0)):'',color:'var(--red)',icon:'🔴'},
+    {label:'Überfällig',val:ueber.length,sub:ueber.length?fmtEur(ueber.reduce((s,r)=>s+rechnungZahlbetrag(r),0)):'',color:'var(--red)',icon:'🔴'},
   ];
   el.innerHTML=stats.map(s=>`<div style="background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:14px 16px;border-top:3px solid ${esc(s.color)};box-shadow:var(--shadow)">
     <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">${esc(s.icon)} ${esc(s.label)}</div>
@@ -7091,10 +7099,10 @@ function exportMonatsbericht(){
       <div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px">MONATSBERICHT</div><div style="font-size:14px;font-weight:600;color:#666">${monthName} ${year}</div></div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px">
-      ${[{l:'Umsatz bezahlt',v:fmtEur(bezahlt.reduce((s,r)=>s+sumPositions(r.positions).brutto,0)),c:'#1f9e5a'},{l:'MRR Retainer',v:fmtEur(mrr),c:'#c49b00'},{l:'Neue Angebote',v:fmtEur(angebotsumme),c:'#2563b8'},{l:'Offen',v:fmtEur(offene.reduce((s,r)=>s+sumPositions(r.positions).brutto,0)),c:'#d63030'}].map(k=>`<div style="background:#f8f7f4;border-radius:6px;padding:14px;border-top:3px solid ${esc(k.c)}"><div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:6px">${esc(k.l)}</div><div style="font-size:22px;font-weight:700;color:#111">${esc(k.v)}</div></div>`).join('')}
+      ${[{l:'Umsatz bezahlt',v:fmtEur(bezahlt.reduce((s,r)=>s+rechnungZahlbetrag(r),0)),c:'#1f9e5a'},{l:'MRR Retainer',v:fmtEur(mrr),c:'#c49b00'},{l:'Neue Angebote',v:fmtEur(angebotsumme),c:'#2563b8'},{l:'Offen',v:fmtEur(offene.reduce((s,r)=>s+rechnungZahlbetrag(r),0)),c:'#d63030'}].map(k=>`<div style="background:#f8f7f4;border-radius:6px;padding:14px;border-top:3px solid ${esc(k.c)}"><div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:6px">${esc(k.l)}</div><div style="font-size:22px;font-weight:700;color:#111">${esc(k.v)}</div></div>`).join('')}
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px">
-      <div><div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:10px">Rechnungen diesen Monat</div>${rgsMonth.length?rgsMonth.map(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);return`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:12px"><span>${esc(r.nr||'')} · ${esc(c?.firma||'?')}</span><span style="font-weight:600;color:${r.status==='bezahlt'?'#1f9e5a':'#d97706'}">${fmtEur(sumPositions(r.positions).brutto)}</span></div>`;}).join(''):'<div style="font-size:12px;color:#888">Keine</div>'}</div>
+      <div><div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:10px">Rechnungen diesen Monat</div>${rgsMonth.length?rgsMonth.map(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);return`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:12px"><span>${esc(r.nr||'')} · ${esc(c?.firma||'?')}</span><span style="font-weight:600;color:${r.status==='bezahlt'?'#1f9e5a':'#d97706'}">${fmtEur(rechnungZahlbetrag(r))}</span></div>`;}).join(''):'<div style="font-size:12px;color:#888">Keine</div>'}</div>
       <div><div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#888;margin-bottom:10px">Kommende Termine</div>${upcoming.length?upcoming.map(e=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;font-size:12px"><span>${esc(e.titel)}</span><span style="color:#666">${fmtDate(e.datum)}</span></div>`).join(''):'<div style="font-size:12px;color:#888">Keine</div>'}</div>
     </div>
     <div style="margin-top:40px;padding-top:16px;border-top:1px solid #ddd;font-size:10px;color:#aaa;display:flex;justify-content:space-between"><span>${esc(s.name||'Viral Outlaws')} · ${new Date().toLocaleDateString('de-DE')}</span><span>${esc(s.web||'viraloutlaws.de')}</span></div>
@@ -7857,8 +7865,8 @@ function renderContactDetail(cid) {
   const retainer = (DB.retainer||[]).find(r => r.kundeId === cid && r.status === 'aktiv');
   const angebote = DB.angebote.filter(a => a.kundeId === cid);
   const rechnungen = DB.rechnungen.filter(r => r.kundeId === cid);
-  const bezahlt = rechnungen.filter(r => r.status === 'bezahlt').reduce((s,r) => s+sumPositions(r.positions).brutto, 0);
-  const offen = rechnungen.filter(isOpenRechnung).reduce((s,r) => s+sumPositions(r.positions).brutto, 0);
+  const bezahlt = rechnungen.filter(r => r.status === 'bezahlt').reduce((s,r) => s+rechnungZahlbetrag(r), 0);
+  const offen = rechnungen.filter(isOpenRechnung).reduce((s,r) => s+rechnungZahlbetrag(r), 0);
   const noteIcons = {anruf:'📞', email:'✉', termin:'📅', notiz:'📝', angebot:'📋'};
   const noteLabels = {anruf:'Anruf', email:'E-Mail', termin:'Termin', notiz:'Notiz', angebot:'Angebot'};
 
@@ -7926,7 +7934,7 @@ function renderContactDetail(cid) {
           <div><div style="font-size:12px;font-weight:600">${esc(r.betreff)}</div>
           <div style="font-size:10px;color:var(--muted)">${esc(r.nr||'')} · ${fmtDate(r.datum)} · fällig ${fmtDate(r.faellig)}</div></div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span style="font-size:12px;font-weight:700;color:var(--green)">${fmtEur(sumPositions(r.positions).brutto)}</span>
+            <span style="font-size:12px;font-weight:700;color:var(--green)">${fmtEur(rechnungZahlbetrag(r))}</span>
             ${getBadge(r.status)}
           </div>
         </div>`).join('')}
@@ -8327,7 +8335,7 @@ function renderAusgaben() {
 
   // Also add einnahmen from rechnungen (bezahlt)
   const rgEinnahmen = DB.rechnungen.filter(r => r.status==='bezahlt' && r.datum?.startsWith(String(jahr)));
-  const rgEinnahmenSum = rgEinnahmen.reduce((s,r) => s+sumPositions(r.positions).brutto, 0);
+  const rgEinnahmenSum = rgEinnahmen.reduce((s,r) => s+rechnungZahlbetrag(r), 0);
 
   const ausgabenSum = ausgaben.reduce((s,a) => s+a.brutto, 0);
   const einnahmenSum = einnahmen.reduce((s,a) => s+a.brutto, 0) + rgEinnahmenSum;
@@ -8355,7 +8363,7 @@ function renderAusgaben() {
       const monthStr = String(jahr) + '-' + String(m+1).padStart(2,'0');
       const monthAusg = expandWiederkehrend(jahr).filter(a => a.typ!=='einnahme' && a.datum?.startsWith(monthStr)).reduce((s,a)=>s+a.brutto,0);
       const monthEinn = DB.ausgaben.filter(a => a.typ==='einnahme' && a.datum?.startsWith(monthStr)).reduce((s,a)=>s+a.brutto,0)
-        + DB.rechnungen.filter(r => r.status==='bezahlt' && r.datum?.startsWith(monthStr)).reduce((s,r)=>s+sumPositions(r.positions).brutto,0);
+        + DB.rechnungen.filter(r => r.status==='bezahlt' && r.datum?.startsWith(monthStr)).reduce((s,r)=>s+rechnungZahlbetrag(r),0);
       return {ausg: monthAusg, einn: monthEinn};
     });
     const maxVal = Math.max(...monthlyData.map(m => Math.max(m.ausg, m.einn)), 1);
@@ -8398,7 +8406,7 @@ function ausgabenPDF() {
   const einnahmenManuell = list.filter(a=>a.typ==='einnahme');
   const rgEinnahmen = DB.rechnungen.filter(r=>r.status==='bezahlt'&&r.datum?.startsWith(String(jahr)));
   const ausgabenSum = ausgaben.reduce((s,a)=>s+a.brutto,0);
-  const einnahmenSum = einnahmenManuell.reduce((s,a)=>s+a.brutto,0)+rgEinnahmen.reduce((s,r)=>s+sumPositions(r.positions).brutto,0);
+  const einnahmenSum = einnahmenManuell.reduce((s,a)=>s+a.brutto,0)+rgEinnahmen.reduce((s,r)=>s+rechnungZahlbetrag(r),0);
   const gewinn = einnahmenSum - ausgabenSum;
   const logoHtml = s.logo?`<img src="${esc(s.logo)}" style="height:36px;object-fit:contain;margin-bottom:6px;display:block">`:'';
   const datum = new Date().toLocaleDateString('de-DE');
@@ -8432,7 +8440,7 @@ function ausgabenPDF() {
 
   <h2>Einnahmen</h2>
   <table><thead><tr><th>Datum</th><th>Beschreibung</th><th class="right">Betrag</th></tr></thead><tbody>
-  ${rgEinnahmen.map(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);return`<tr><td>${fmtDate(r.datum)}</td><td>Rechnung ${esc(r.nr||'')} – ${esc(c?.firma||'?')}</td><td class="right bold">${fmtEur(sumPositions(r.positions).brutto)}</td></tr>`;}).join('')}
+  ${rgEinnahmen.map(r=>{const c=DB.contacts.find(x=>x.id===r.kundeId);return`<tr><td>${fmtDate(r.datum)}</td><td>Rechnung ${esc(r.nr||'')} – ${esc(c?.firma||'?')}</td><td class="right bold">${fmtEur(rechnungZahlbetrag(r))}</td></tr>`;}).join('')}
   ${einnahmenManuell.map(a=>`<tr><td>${fmtDate(a.datum)}</td><td>${esc(a.desc)}</td><td class="right bold">${fmtEur(a.brutto)}</td></tr>`).join('')}
   <tr class="total-row"><td colspan="2">Summe Einnahmen</td><td class="right">${fmtEur(einnahmenSum)}</td></tr></tbody></table>
 
